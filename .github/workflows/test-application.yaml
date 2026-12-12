@@ -38,7 +38,7 @@ jobs:
                       symfony-version: "8.*"
         steps:
             - name: "Checkout project"
-              uses: "actions/checkout@v4"
+              uses: "actions/checkout@v7"
 
             - name: "Install and configure PHP"
               uses: "shivammathur/setup-php@v2"
@@ -56,7 +56,7 @@ jobs:
               run: "composer config audit.block-insecure false"
 
             - name: "Install dependencies with Composer"
-              uses: "ramsey/composer-install@v2"
+              uses: "ramsey/composer-install@v4"
               with:
                   dependency-versions: "${{ matrix.dependencies }}"
                   composer-options: "--prefer-dist --no-suggest"
