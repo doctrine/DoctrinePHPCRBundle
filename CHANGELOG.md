@@ -4,6 +4,15 @@ Changelog
 Version 3
 =========
 
+3.1.2
+-----
+
+* Fixed regressions of the `PHPCRExecutor` refactoring introduced in 3.1.0: Purging failed because the purger was not
+  set, and loading fixtures no longer ran the repository initializers after purging.
+* Fixed `doctrine:phpcr:fixtures:load` with `doctrine/data-fixtures` 2: The command now passes a PSR logger to the
+  executor instead of a closure. Added a conflict with `doctrine/data-fixtures` < 1.8, as older versions do not support
+  PSR loggers.
+
 3.1.1
 -----
 
@@ -18,10 +27,6 @@ Version 3
 * Renamed InitDoctrineDbalCommand and JackrabbitCommand services because they did not match the class name.
     (Added an alias with deprecation for BC.)
 * Deprecated XmlDriver and YamlDriver in the bundle, as the ones from phpcr-odm are used directly.
-
-3.0.3
------
-
 * PHPCRExecutor no longer extends Doctrine\Common\DataFixtures\Executor\PHPCRExecutor because that class is final since `doctrine/data-fixtures` version 2.
 
 3.0.2

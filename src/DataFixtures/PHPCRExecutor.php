@@ -4,7 +4,6 @@ namespace Doctrine\Bundle\PHPCRBundle\DataFixtures;
 
 use Doctrine\Bundle\PHPCRBundle\Initializer\InitializerManager;
 use Doctrine\Common\DataFixtures\Executor\AbstractExecutor;
-use Doctrine\Common\DataFixtures\Executor\PHPCRExecutor as BasePHPCRExecutor;
 use Doctrine\Common\DataFixtures\Purger\PHPCRPurger;
 use Doctrine\ODM\PHPCR\DocumentManagerInterface;
 
@@ -15,15 +14,16 @@ use Doctrine\ODM\PHPCR\DocumentManagerInterface;
  */
 final class PHPCRExecutor extends AbstractExecutor
 {
-    private BasePHPCRExecutor $wrappedExecutor;
-
     public function __construct(
-        DocumentManagerInterface $dm,
+        private DocumentManagerInterface $dm,
         ?PHPCRPurger $purger = null,
         private ?InitializerManager $initializerManager = null,
     ) {
         parent::__construct($dm);
-        $this->wrappedExecutor = new BasePHPCRExecutor($dm, $purger);
+        if ($purger) {
+            $purger->setDocumentManager($dm);
+            $this->setPurger($purger);
+        }
     }
 
     public function purge(): void
@@ -31,18 +31,37 @@ final class PHPCRExecutor extends AbstractExecutor
         parent::purge();
 
         if ($this->initializerManager) {
-            $this->initializerManager->setLoggingClosure($this->logger);
+            $logger = $this->logger;
+            $this->initializerManager->setLoggingClosure($logger ? static function (string $message) use ($logger): void {
+                $logger->debug($message);
+            } : null);
             $this->initializerManager->initialize();
         }
     }
 
     public function execute(array $fixtures, bool $append = false): void
     {
-        $this->wrappedExecutor->execute($fixtures, $append);
+        $that = $this;
+
+        $function = static function ($dm) use ($append, $that, $fixtures): void {
+            if (false === $append) {
+                $that->purge();
+            }
+
+            foreach ($fixtures as $fixture) {
+                $that->load($dm, $fixture);
+            }
+        };
+
+        if (method_exists($this->dm, 'transactional')) {
+            $this->dm->transactional($function);
+        } else {
+            $function($this->dm);
+        }
     }
 
     public function getObjectManager(): DocumentManagerInterface
     {
-        return $this->wrappedExecutor->getObjectManager();
+        return $this->dm;
     }
 }

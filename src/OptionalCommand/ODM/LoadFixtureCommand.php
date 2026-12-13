@@ -9,9 +9,11 @@ use Doctrine\Common\DataFixtures\Loader;
 use Doctrine\Common\DataFixtures\Purger\PHPCRPurger;
 use Doctrine\ODM\PHPCR\Tools\Console\Helper\DocumentManagerHelper;
 use PHPCR\Util\Console\Command\BaseCommand;
+use Psr\Log\LogLevel;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Logger\ConsoleLogger;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
 
@@ -123,9 +125,7 @@ EOT
         $purger = new PHPCRPurger($dm);
 
         $executor = new PHPCRExecutor($dm, $purger, $noInitialize ? null : $this->initializerManager);
-        $executor->setLogger(function ($message) use ($output) {
-            $output->writeln(sprintf('  <comment>></comment> <info>%s</info>', $message));
-        });
+        $executor->setLogger(new ConsoleLogger($output, [LogLevel::DEBUG => OutputInterface::VERBOSITY_NORMAL]));
         $executor->execute($fixtures, $input->getOption('append'));
 
         return 0;
